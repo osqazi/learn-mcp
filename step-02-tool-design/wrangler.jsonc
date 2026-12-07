@@ -1,0 +1,17 @@
+{
+	"name": "learn-mcp-step-02",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-11-25",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"workers_dev": true,
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			// Created with:
+			//   npx wrangler kv namespace create NOTES --binding NOTES --update-config
+			"id": "afd07c62499941b3972725393dfbf914"
+		}
+	]
+}

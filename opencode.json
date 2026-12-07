@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "learn-mcp-step-02": {
+        "type": "remote",
+        "url": "https://learn-mcp-step-02.osqazi.workers.dev/mcp"
+      }
+    }
+  }
+}
