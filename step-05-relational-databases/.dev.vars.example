@@ -1,0 +1,12 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars).
+# BETTER_AUTH_URL is the public origin of this Worker. Local dev uses localhost.
+BETTER_AUTH_URL=http://localhost:8787
+# A long random secret used to sign sessions/tokens. Generate one per environment:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+# Set this in .dev.vars to your Neon dev branch connection string.
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+# Optional local test database admin URL; used only by `npm run test:db`.
+TEST_DATABASE_ADMIN_URL=postgresql://postgres:password@127.0.0.1:5432/postgres
+# Set to the orgId shown by whoami before running `npm run db:seed`.
+SEED_ORG_ID=replace-with-your-company-id

@@ -1,0 +1,23 @@
+{
+	"name": "learn-mcp-step-05",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"workers_dev": true,
+	"vars": {
+		// Public origin of this Worker. Used as the OAuth issuer and to build
+		// discovery/redirect URLs. Local dev overrides this in .dev.vars.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-05.osqazi.workers.dev"
+	},
+	"d1_databases": [
+		{
+			// Auth data only (users, sessions, OAuth clients): never business records.
+			// Better Auth's schema is generated in a later prompt.
+			"binding": "DB",
+			// Created with:
+			//   npx wrangler d1 create learn-mcp-step-05-auth
+			"database_name": "learn-mcp-step-05-auth",
+			"database_id": "b3822ed5-079a-4a29-9435-36344b6905ef",
+			"migrations_dir": "migrations"
+		}
+	]
+}
