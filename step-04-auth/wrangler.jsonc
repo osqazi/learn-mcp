@@ -1,0 +1,31 @@
+{
+	"name": "learn-mcp-step-04",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-07",
+	"workers_dev": true,
+	"vars": {
+		// Public origin of this Worker. Used as the OAuth issuer and to build
+		// discovery/redirect URLs. Local dev overrides this in .dev.vars.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-04.osqazi.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			// Created with:
+			//   npx wrangler kv namespace create learn-mcp-step-04-notes --binding NOTES
+			"id": "539d70ee0c204ccf9f431fc07ddfa77f"
+		}
+	],
+	"d1_databases": [
+		{
+			// Auth data only (users, sessions, OAuth clients): never business records.
+			// Better Auth's schema is generated in a later prompt.
+			"binding": "DB",
+			// Created with:
+			//   npx wrangler d1 create learn-mcp-step-04-auth
+			"database_name": "learn-mcp-step-04-auth",
+			"database_id": "d2e02f2c-0f5b-43ce-8ab1-3cf4be8af05b",
+			"migrations_dir": "migrations"
+		}
+	]
+}

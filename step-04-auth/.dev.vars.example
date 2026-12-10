@@ -1,0 +1,6 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars).
+# BETTER_AUTH_URL is the public origin of this Worker. Local dev uses localhost.
+BETTER_AUTH_URL=http://localhost:8787
+# A long random secret used to sign sessions/tokens. Generate one per environment:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
