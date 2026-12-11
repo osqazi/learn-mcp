@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars
+*.log
+
+# Hyperdrive create request (holds a DB password; never commit)
+hyperdrive*.json

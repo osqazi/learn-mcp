@@ -1,0 +1,40 @@
+{
+	"name": "learn-mcp-step-07",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-11",
+	"workers_dev": true,
+	"vars": {
+		// Public origin of this Worker. Used as the OAuth issuer and to build
+		// discovery/redirect URLs. Local dev overrides this in .dev.vars.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-07.osqazi.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "KV",
+			"id": "ac7d33544c2f493ab59bf4fea4583ad8"
+		}
+	],
+	"hyperdrive": [
+		{
+			// Shared-tier companies: the step-07 Neon branch. Query caching off.
+			"binding": "HYPERDRIVE",
+			"id": "894a2c53d8b54e9d96ed3df194fd9b71"
+		},
+		{
+			// Enterprise-tier companies: a dedicated Neon database. Create it with:
+			//   npx cf hyperdrive create --body "$(cat hyperdrive-enterprise.json)"
+			// then replace the placeholder below with the returned id.
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "7568fe9a69a2468091f8e008922e7bed"
+		}
+	],
+	"d1_databases": [
+		{
+			// Auth data only (users, sessions, OAuth clients): never business records.
+			"binding": "DB",
+			"database_name": "learn-mcp-step-07-auth",
+			"database_id": "912f1a3c-48a4-49c9-a7ed-f980a48e171f",
+			"migrations_dir": "migrations"
+		}
+	]
+}
