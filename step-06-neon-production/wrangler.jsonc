@@ -1,0 +1,37 @@
+{
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-10",
+	"workers_dev": true,
+	"vars": {
+		// Public origin of this Worker. Used as the OAuth issuer and to build
+		// discovery/redirect URLs. Local dev overrides this in .dev.vars.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.osqazi.workers.dev"
+	},
+	"hyperdrive": [
+		{
+			// The Worker reaches Neon only through Hyperdrive and holds no
+			// connection string. This config points at this step's production
+			// branch (step-06). Created with:
+			//   cf hyperdrive create learn-mcp-step-06 --connection-string "<direct Neon URL>"
+			// Query caching must stay off: a cache that does not know the company
+			// set for the transaction could hand one company another's rows.
+			"binding": "HYPERDRIVE",
+			"id": "e7cbe77fec5b4367b1aab18600e10164"
+			// Local dev needs its own connection string from the dev branch.
+			// Keep it in the shell, not in this file:
+			//   export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="<dev branch URL>"
+		}
+	],
+	"d1_databases": [
+		{
+			// Auth data only (users, sessions, OAuth clients): never business records.
+			"binding": "DB",
+			// Created with:
+			//   cf d1 create --name learn-mcp-step-06-auth
+			"database_name": "learn-mcp-step-06-auth",
+			"database_id": "e04a43d9-c908-46f2-abca-017b8e156b2a",
+			"migrations_dir": "migrations"
+		}
+	]
+}
