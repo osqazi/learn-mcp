@@ -1,0 +1,81 @@
+{
+  "description": "Retrieval question set for step 8. Five answerable questions per company and one off-topic question. 'expected' is the document and line that a correct answer must cite, or 'abstain'.",
+  "baseline": {
+    "foundTop3": 4,
+    "correctAbstentions": 2
+  },
+  "questions": [
+    {
+      "id": "demo-discount-approval",
+      "company": "org_demo",
+      "question": "Can a salesperson give 15 percent off without asking a manager?",
+      "expected": { "document": "discounts", "line": 4 }
+    },
+    {
+      "id": "demo-discount-new-customer",
+      "company": "org_demo",
+      "question": "What is the most discount a first-time buyer can get?",
+      "expected": { "document": "discounts", "line": 6 }
+    },
+    {
+      "id": "demo-returns-unopened",
+      "company": "org_demo",
+      "question": "How long does a customer have to bring back an unopened product for a full refund?",
+      "expected": { "document": "returns", "line": 3 }
+    },
+    {
+      "id": "demo-payment-terms",
+      "company": "org_demo",
+      "question": "When must an invoice normally be paid?",
+      "expected": { "document": "credit-terms", "line": 3 }
+    },
+    {
+      "id": "demo-late-payment",
+      "company": "org_demo",
+      "question": "What happens if a customer pays an invoice late?",
+      "expected": { "document": "credit-terms", "line": 6 }
+    },
+    {
+      "id": "demo-off-topic",
+      "company": "org_demo",
+      "question": "What is the capital of France?",
+      "expected": "abstain"
+    },
+    {
+      "id": "enterprise-discount-approval",
+      "company": "org-b",
+      "question": "Can a salesperson give 15 percent off without asking a manager?",
+      "expected": { "document": "discounts", "line": 4 }
+    },
+    {
+      "id": "enterprise-discount-new-customer",
+      "company": "org-b",
+      "question": "What is the most discount a first-time buyer can get?",
+      "expected": { "document": "discounts", "line": 6 }
+    },
+    {
+      "id": "enterprise-returns-unopened",
+      "company": "org-b",
+      "question": "How long does a customer have to bring back an unopened product for a full refund?",
+      "expected": { "document": "returns", "line": 3 }
+    },
+    {
+      "id": "enterprise-payment-terms",
+      "company": "org-b",
+      "question": "When must an invoice normally be paid?",
+      "expected": { "document": "credit-terms", "line": 3 }
+    },
+    {
+      "id": "enterprise-late-payment",
+      "company": "org-b",
+      "question": "What happens if a customer pays an invoice late?",
+      "expected": { "document": "credit-terms", "line": 6 }
+    },
+    {
+      "id": "enterprise-off-topic",
+      "company": "org-b",
+      "question": "How do I reset my email password?",
+      "expected": "abstain"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# Copy this file to .dev.vars for local development (never commit .dev.vars).
+# BETTER_AUTH_URL is the public origin of this Worker. Local dev uses localhost.
+BETTER_AUTH_URL=http://localhost:8787
+# A long random secret used to sign sessions/tokens. Generate one per environment:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+
+# The Worker never reads DATABASE_URL: deployed, it reaches Neon only through the
+# HYPERDRIVE binding. These scripts use it:
+#   npm run db:migrate and npm run db:seed  -> the owner role on this step's
+#   production branch (step-08), direct connection, pooling off
+# Use the dev branch instead while you try migrations out.
+DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
+
+# `npm run dev` reaches the database through the Hyperdrive binding, and Wrangler
+# needs a local connection string for that binding. Keep it in your shell, never
+# in the repo: the dev branch's direct connection string, with sslmode=require.
+#   export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgresql://..."
+
+# Optional local test database admin URL; used only by `npm run test:db`.
+TEST_DATABASE_ADMIN_URL=postgresql://postgres:password@127.0.0.1:5432/postgres
+# Set to the orgId shown by whoami before running `npm run db:seed`.
+SEED_ORG_ID=replace-with-your-company-id
+# Set to the owner migration's tenant context before running `npm run db:migrate`
+# (`org_demo` is the company the sample rows belong to).
+MIGRATION_ORG_ID=org_demo
+
+# Embeddings (used by `npm run embed`). Keep the token in a git-ignored file.
+# AP_EMBEDDINGS=test uses a deterministic local embedder (no network, no key).
+# AP_EMBEDDINGS=workers-ai calls Workers AI with the token below.
+AP_EMBEDDINGS=test
+# Cloudflare account id (Workers & Pages -> Account Details).
+CLOUDFLARE_ACCOUNT_ID=replace-with-your-account-id
+# API token with Workers AI - Read and Workers AI - Edit (My Profile -> API Tokens).
+# Use a name cf does not read (cf uses CLOUDFLARE_API_TOKEN for deploys).
+WORKERS_AI_API_TOKEN=replace-with-your-workers-ai-token
+# Optional: dedicated (enterprise) tenant database URL for embedding org-b.
+ENTERPRISE_DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
