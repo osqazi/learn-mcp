@@ -1,0 +1,66 @@
+{
+  "name": "learn-mcp-step-12",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "cf dev",
+    "test": "vitest run",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:migrate:all": "tsx scripts/migrate-all.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "embed": "tsx scripts/embed.ts",
+    "eval:retrieval": "tsx scripts/eval-retrieval.ts",
+    "explain:search": "tsx scripts/explain-search.ts",
+    "test:db": "tsx scripts/test-db.ts",
+    "typecheck": "tsc --noEmit",
+    "widgets:build": "node scripts/build-widgets.cjs && tsx scripts/generate-widget-html.ts",
+    "deploy": "npm run widgets:build && cf deploy",
+    "postinstall": "node scripts/patch-better-auth-zod.cjs"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "^1.7.30",
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@better-auth/mcp": "^1.7.30",
+    "@better-auth/sso": "^1.7.30",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.34.0",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "pg": "8.23.1",
+    "zod": "4.3.6"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vitest-plugin": "1.10.4",
+    "@cloudflare/workers-types": "5.20261203.1",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "auth": "^1.7.30",
+    "cf": "^1.1.0",
+    "drizzle-kit": "^0.31.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "zod": "4.3.6"
+  },
+  "allowScripts": {
+    "workerd@1.20261203.1": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.18.20": true
+  }
+}
