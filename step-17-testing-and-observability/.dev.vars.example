@@ -37,5 +37,10 @@ CLOUDFLARE_ACCOUNT_ID=replace-with-your-account-id
 # API token with Workers AI - Read and Workers AI - Edit (My Profile -> API Tokens).
 # Use a name cf does not read (cf uses CLOUDFLARE_API_TOKEN for deploys).
 WORKERS_AI_API_TOKEN=replace-with-your-workers-ai-token
+
+# Anthropic API key for the eval script (npm run evals). Choice-only evals cost a little per run.
+ANTHROPIC_API_KEY=replace-with-your-anthropic-api-key
+# Staging server URL used by evals.
+STAGING_MCP_URL=https://learn-mcp-step-17.osqazi.workers.dev/mcp
 # Optional: dedicated (enterprise) tenant database URL for embedding org-b.
 ENTERPRISE_DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require

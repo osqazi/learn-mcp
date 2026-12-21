@@ -76,6 +76,15 @@ describe("tasks: cross-tenant refusal", () => {
   });
 });
 
+describe("get_report_status: unknown run ID", () => {
+  it("returns a clear not-found message, not a database error", async () => {
+    const result = await callTool("get_report_status", { runId: "r-7" }, COMPANY_A, 30);
+    const text = result.result?.content?.[0]?.text ?? "";
+    expect(text).toBe("No report run with that ID was found in your company.");
+    expect(result.result?.isError).toBeUndefined();
+  });
+});
+
 describe("tasks: cancel terminates the run", () => {
   it("cancelling a task terminates its workflow run", async () => {
     const started = await callTool("start_sales_report", {}, COMPANY_A, 5);

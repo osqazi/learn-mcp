@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 const projectRoot = process.cwd();
@@ -33,6 +34,14 @@ const lines: string[] = [
 ];
 for (const [name, html] of Object.entries(widgets)) {
   lines.push(`  ${JSON.stringify(name)}: ${JSON.stringify(html)},`);
+}
+lines.push("};");
+// Hosts cache a widget HTML by its resource URI, so every build gets a new
+// version (first 16 hex digits of the SHA-256 of the HTML).
+lines.push("export const widgetVersion: Record<string, string> = {");
+for (const [name, html] of Object.entries(widgets)) {
+  const version = createHash("sha256").update(html).digest("hex").slice(0, 16);
+  lines.push(`  ${JSON.stringify(name)}: ${JSON.stringify(version)},`);
 }
 lines.push("};");
 lines.push("");

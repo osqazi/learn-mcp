@@ -1,4 +1,5 @@
 import { Client } from "pg";
+import { withSpan } from "./observability";
 
 export function createDatabaseClient(connectionString: string): Client {
   const client = new Client({ connectionString });
@@ -44,7 +45,9 @@ export async function forTenant<T>(
   try {
     await client.connect();
     connected = true;
-    return await withTenantTransaction(client, ctx, work);
+    return await withSpan("db.tenant_transaction", { orgId: ctx.orgId }, () =>
+      withTenantTransaction(client, ctx, work),
+    );
   } finally {
     if (connected) await client.end().catch((error: Error & { code?: string }) => {
       console.error("Could not close PostgreSQL client cleanly", error.code ?? "unknown");
@@ -90,7 +93,7 @@ export async function withDatabase<T>(
   try {
     await client.connect();
     connected = true;
-    return await work(client);
+    return await withSpan("db.query", {}, () => work(client));
   } finally {
     if (connected) {
       await client.end().catch(() => {

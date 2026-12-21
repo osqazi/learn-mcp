@@ -1,5 +1,6 @@
 import type { Client } from "pg";
 import { z } from "zod";
+import { withSpan } from "./observability";
 
 /** The two events this server emits. */
 export const EVENT_TYPES = ["order.created", "sales.threshold_reached"] as const;
@@ -75,7 +76,9 @@ export async function isPublished(client: Client, eventId: string): Promise<bool
 
 /** Publish an event id to the queue (best effort; the outbox is the source of truth). */
 export async function enqueueEvent(env: { EVENTS_QUEUE: Queue }, eventId: string, orgId: string): Promise<void> {
-  await env.EVENTS_QUEUE.send({ eventId, orgId });
+  await withSpan("queue.send", { queue: "learn-mcp-step-17-events" }, () =>
+    env.EVENTS_QUEUE.send({ eventId, orgId }),
+  );
 }
 
 /** A small in-memory dedup set for queue consumers (per isolate). */

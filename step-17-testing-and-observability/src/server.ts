@@ -1,9 +1,10 @@
 import { McpServer, type ServerNotifier } from "@modelcontextprotocol/server";
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
-import { widgetHtml } from "./generated/widget-html";
+import { widgetHtml, widgetVersion } from "./generated/widget-html";
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { forTenantEnv } from "./database";
+import { withSpan } from "./observability";
 import { searchSalesPolicy, findProducts, embeddingModelName, parsePassages, MAX_DOCUMENT_CHARS, MAX_PASSAGES, sha256Hex } from "./retrieval";
 import { embed } from "./embed";
 import type { Tenant } from "./tenant";
@@ -138,6 +139,52 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     },
   );
 
+  // Hosts cache a widget by its resource URI, so each build gets a versioned
+  // URI. The old unversioned URI stays as an alias that serves the current
+  // HTML, for hosts that still hold an older tool list.
+  const widgetUris: Record<string, string> = {};
+  const legacyWidgetUris: Record<string, string> = {};
+  for (const name of Object.keys(widgetHtml)) {
+    const version = widgetVersion[name] ?? "v1";
+    legacyWidgetUris[name] = `ui://${name}/view.html`;
+    widgetUris[name] = `ui://${name}/view-${version}.html`;
+  }
+
+  // Wrap every registerTool call so each tool invocation is logged as structured
+  // JSON and traced, without editing 27 handlers. Tool name, user id, duration,
+  // result and error type only: no args, no rows, no secrets.
+  const originalRegisterTool = server.registerTool.bind(server);
+  (server as any).registerTool = (name: string, config: any, handler: any) => {
+    const wrapped = async (args: any, extra: any) => {
+      const start = Date.now();
+      let result = "ok";
+      let errorType: string | null = null;
+      return withSpan(`tool.${name}`, { tool: name, userId: tenant.userId, orgId: tenant.orgId }, async () => {
+        try {
+          const r = await handler(args, extra);
+          if (r && (r as { isError?: boolean }).isError) result = "error";
+          return r;
+        } catch (err) {
+          result = "exception";
+          errorType = err instanceof Error ? err.constructor.name : typeof err;
+          throw err;
+        } finally {
+          console.log(JSON.stringify({
+            event: "tool_call",
+            tool: name,
+            userId: tenant.userId,
+            orgId: tenant.orgId,
+            durationMs: Date.now() - start,
+            result,
+            errorType,
+            ts: new Date().toISOString(),
+          }));
+        }
+      });
+    };
+    return originalRegisterTool(name, config, wrapped);
+  };
+
   /**
    * Write tools call this first. The user's Durable Object counts the call, and
    * when the user already made 20 write calls in the last minute this returns a
@@ -219,11 +266,11 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "list_orders",
     {
       title: "List company orders",
-      description: "List up to 20 orders for the signed-in company, newest first. Optionally filter by inclusive date range, customer ID, or product ID. Use the returned nextCursor to fetch the next page; omit it to start over. Product filtering selects orders containing that product while totals still cover the full order. Never pass a company ID or SQL. Renders an OrdersTable widget in hosts that support MCP Apps.",
+      description: "List individual order rows for the signed-in company, newest first, up to 20. For monthly order counts or other aggregates, use answer_business_question instead. Optionally filter by inclusive date range, customer ID, or product ID. Use the returned nextCursor to fetch the next page; omit it to start over. Product filtering selects orders containing that product while totals still cover the full order. Never pass a company ID or SQL. Renders an OrdersTable widget in hosts that support MCP Apps.",
       inputSchema: orderListArgs,
       outputSchema: z.object({ orders: businessRows, nextCursor: z.string().nullable() }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      _meta: { ui: { resourceUri: "ui://orders-table/view.html" } },
+      _meta: { ui: { resourceUri: widgetUris["orders-table"] } },
     },
     async ({ startDate, endDate, customerId, productId, cursor, limit }) => {
       try {
@@ -248,11 +295,11 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "get_sales_summary",
     {
       title: "Summarize company sales",
-      description: "Return a compact top set of sales totals grouped by month, product, or customer for the signed-in company. Product rows include units and revenue; customer rows include order counts and revenue. Choose one grouping and a limit from 1 to 20. Never pass a company ID or SQL. Renders a SalesChart widget in hosts that support MCP Apps.",
+      description: "Return a compact top set of sales totals grouped by month, product, or customer for the signed-in company, with a chart widget. Use this for grouped totals (month, product, customer). For a single named metric, use answer_business_question instead. Product rows include units and revenue; customer rows include order counts and revenue. Choose one grouping and a limit from 1 to 20. Never pass a company ID or SQL. Renders a SalesChart widget in hosts that support MCP Apps.",
       inputSchema: summaryArgs,
       outputSchema: z.object({ groupBy: z.enum(["month", "product", "customer"]), count: z.number().int(), rows: businessRows }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-      _meta: { ui: { resourceUri: "ui://sales-chart/view.html" } },
+      _meta: { ui: { resourceUri: widgetUris["sales-chart"] } },
     },
     async ({ groupBy, limit }) => {
       try {
@@ -299,7 +346,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "create_order",
     {
       title: "Create a company order",
-      description: "Create an order for the signed-in company. Supply a new order ID, an existing customer ID, an order date, and 1–50 unique product lines with whole-number quantities. Because this writes an order, the first call asks the user to confirm (a form prompt, or a summary and sealed confirmation token for clients without elicitation); call again with the same arguments and that confirmationToken to create it. The server checks company ownership, uses each product's current price, and inserts the order and all lines atomically. If validation fails, fix the reported customer, product, date, quantity, or duplicate order ID and retry with the same intent. Never pass org IDs or prices. Use this directly only when all order details are known. If the user wants to fill in an interactive form, call show_order_form instead.",
+      description: "Create one order for the signed-in company. Use this for a single complete order; for a draft built over several messages use add_to_draft and submit_draft, and for many orders from CSV use bulk_import_orders. Supply a new order ID, an existing customer ID, an order date, and 1–50 unique product lines with whole-number quantities. Because this writes an order, the first call asks the user to confirm (a form prompt, or a summary and sealed confirmation token for clients without elicitation); call again with the same arguments and that confirmationToken to create it. The server checks company ownership, uses each product's current price, and inserts the order and all lines atomically. If validation fails, fix the reported customer, product, date, quantity, or duplicate order ID and retry with the same intent. Never pass org IDs or prices. Use this directly only when all order details are known. If the user wants to fill in an interactive form, call show_order_form instead.",
       inputSchema: createOrderArgs,
       outputSchema: createdOrderSchema,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
@@ -342,7 +389,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
             );
             const total = Number(totalRes.rows[0]?.total ?? 0);
             if (total >= threshold) {
-              const kvKey = `org:${tenant.orgId}:threshold-sent:${month}`;
+              const kvKey = tenantKey(tenant, "threshold-sent", month);
               const already = await env.KV.get(kvKey);
               if (!already) {
                 const eid = await emitEvent(client, tenant.orgId, "sales.threshold_reached", {
@@ -794,7 +841,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "list_recent_events",
     {
       title: "List recent events",
-      description: "Return the most recent events for the signed-in company, newest first. Use this fallback for clients that do not support the MCP Events extension. Events are small and carry IDs, so a client can ignore duplicates by event ID.",
+      description: "Return the most recent events for the signed-in company, newest first. This is the company's event/audit feed, not orders; for recent orders, use list_orders. Use this fallback for clients that do not support the MCP Events extension. Events are small and carry IDs, so a client can ignore duplicates by event ID.",
       inputSchema: z.object({ limit: z.number().int().min(1).max(50).default(20) }),
       outputSchema: z.object({ events: z.array(z.object({ eventId: z.string(), eventType: z.string(), payload: z.unknown(), createdAt: z.string() })) }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -816,7 +863,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "answer_business_question",
     {
       title: "Answer a sales question",
-      description: "Use this for one of the supported sales questions: monthly revenue, top products, best customers, orders by month, average order value by month, revenue by category, units by product, customers by city, repeat customers or largest orders. Choose the matching question enum and a result limit. It returns only the signed-in company's rows using fixed parameterized SQL; never pass SQL.",
+      description: "Use this for one named metric from the supported sales questions: monthly revenue, top products, best customers, orders by month, average order value by month, revenue by category, units by product, customers by city, repeat customers or largest orders. For a grouped top-N table with a chart, use get_sales_summary instead. Choose the matching question enum and a result limit. It returns only the signed-in company's rows using fixed parameterized SQL; never pass SQL.",
       inputSchema: questionArgs,
       outputSchema: z.object({ question: questionSchema, count: z.number().int(), rows: businessRows }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -876,8 +923,8 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
   server.registerTool(
     "list_company_members",
     {
-      title: "List company members",
-      description: "List members of the signed-in company and their roles. Admin-only. Reads auth records from D1.",
+      title: "List members of my current company",
+      description: "List members of the signed-in company and their roles. Admin-only. Reads auth records from D1. To list the companies you belong to, use list_my_companies instead.",
       inputSchema: emptyOutput,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -903,8 +950,8 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
   server.registerTool(
     "list_my_companies",
     {
-      title: "List my companies",
-      description: "List the companies (organizations) the signed-in user belongs to, with their role in each. Read-only. To work in a different company, reconnect and approve access to that company; no tool changes the company a token speaks for.",
+      title: "List companies I belong to",
+      description: "List all companies (organizations) the signed-in user belongs to, with their role in each. This is not the current company only; for the signed-in user and current company use whoami, and for members of the current company use list_company_members. Read-only. To work in a different company, reconnect and approve access to that company; no tool changes the company a token speaks for.",
       inputSchema: emptyOutput,
       outputSchema: z.object({ companies: z.array(z.object({ orgId: z.string(), name: z.string().nullable(), slug: z.string().nullable(), role: z.string() })) }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -973,14 +1020,14 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
   const settingsArgs = z.object({
     currency: z.string().trim().min(1).max(8).optional().describe("ISO currency code, e.g. USD."),
     fiscalYearStart: z.string().regex(/^\d{2}-\d{2}$/u, "Use MM-DD format.").optional().describe("Fiscal year start as MM-DD."),
-    salesThreshold: z.number().min(0).max(1_000_000_000).optional().describe("Sales threshold number."),
+    salesThreshold: z.number().min(0).max(1_000_000_000).optional().describe("Sales threshold amount in the company currency. The company compares its monthly sales against it."),
   }).strict();
 
   server.registerTool(
     "update_company_settings",
     {
       title: "Update company settings",
-      description: "Update the signed-in company's settings: currency, fiscal year start or sales threshold. Admin only. Clears the per-company settings cache.",
+      description: "Update the signed-in company's settings: currency, fiscal year start or sales threshold. Admin only. Clears the per-company settings cache. The sales threshold is an amount in the company currency; the company compares its monthly sales against it.",
       inputSchema: settingsArgs,
       outputSchema: z.object({ currency: z.string(), fiscalYearStart: z.string(), salesThreshold: z.number() }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -1063,7 +1110,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "remove_member",
     {
       title: "Remove a member",
-      description: "Remove a member from the signed-in company. Admin only. Because removing a member is destructive, the first call asks the user to confirm and returns a sealed confirmation token; call again with that confirmationToken to remove. The removed person loses access on their next call, even with a still-valid token.",
+      description: "Remove a member from the signed-in company by email address. Admin only. If you only have a user ID, call list_company_members first to find that user's email. Because removing a member is destructive, the first call asks the user to confirm and returns a sealed confirmation token; call again with that confirmationToken to remove. The removed person loses access on their next call, even with a still-valid token.",
       inputSchema: z.object({ email: z.string().trim().email().max(254).describe("Email of the member to remove."), confirmationToken: confirmationTokenField }).strict(),
       outputSchema: z.object({ email: z.string().optional(), removed: z.boolean().optional(), pendingConfirmation: z.boolean().optional(), confirmationToken: z.string().optional() }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
@@ -1116,7 +1163,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "whoami",
     {
       title: "Who am I",
-      description: "Show the signed-in user's verified user id, company id and current role. Read-only.",
+      description: "Show the signed-in user's verified user id, current company id and role in that company. Current company only; to list every company the user belongs to, use list_my_companies. Read-only.",
       inputSchema: emptyOutput,
       outputSchema: z.object({ userId: z.string(), orgId: z.string(), role: z.string(), tier: z.string(), dbBinding: z.string().nullable(), email: z.string().nullable() }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -1179,7 +1226,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     "find_products",
     {
       title: "Find products by meaning",
-      description: "Find the signed-in company's products by meaning and by code or name words (for example, \"something for keeping vaccines cold\" or \"prod-rice\"). Products whose code or name contains a word from the query come first, then the closest descriptions. Returns name, description and similarity. Read-only; cite the product and description you use.",
+      description: "Search for the signed-in company's products by name, code or meaning. This is a product search, not a sales total; for product sales totals use get_sales_summary or answer_business_question. Finds products by meaning and by code or name words (for example, \"something for keeping vaccines cold\" or \"prod-rice\"). Products whose code or name contains a word from the query come first, then the closest descriptions. Returns name, description and similarity. Read-only; cite the product and description you use.",
       inputSchema: findProductsArgs,
       outputSchema: z.object({
         products: z.array(z.object({
@@ -1293,14 +1340,36 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
   // Each built widget is a self-contained HTML document served as a ui://
   // resource and referenced by an app tool. Standard MCP Apps APIs only.
   const widgetDescriptions: Record<string, string> = {
-    "orders-table": "Display the OrdersTable widget for viewing orders. Prefer list_orders when the user needs fresh order data; use this to reopen the table view.",
-    "sales-chart": "Display the SalesChart widget. Prefer get_sales_summary when the user needs fresh totals; use this to reopen the chart view.",
+    "orders-table": "Display the OrdersTable widget with the 10 newest orders for the signed-in company, and reopen the orders table with current data. Use list_orders for filters, a different page size, or paging.",
+    "sales-chart": "Display the SalesChart widget with the monthly revenue trend (up to 12 months, newest first) for the signed-in company, and reopen the chart with current data. Use get_sales_summary for product or customer groupings or a different limit.",
     "order-form": "Display the OrderForm widget so the user can enter and submit a new order interactively. The form calls create_order through the host. Use this when the user wants to create an order via a form.",
     "sales-summary": "Display a plain-text sales summary widget.",
     "task-status": "Display the TaskStatus widget for a sales report task, showing progress and the finished report.",
   };
+  // A widget is stateless: the tool call that opens it must send its data too.
+  // These reopen tools fetch the default view (newest orders, monthly revenue)
+  // so a reopened widget never shows an empty table or chart.
+  async function defaultOrdersTable() {
+    const page = await forTenantEnv(env, tenant, (client) =>
+      listOrders(client, tenant.orgId, { limit: 10 }),
+    );
+    return {
+      content: [{ type: "text" as const, text: page.orders.length ? JSON.stringify(page) : "No matching orders were found for this company." }],
+      structuredContent: page,
+    };
+  }
+  async function defaultSalesChart() {
+    const rows = await forTenantEnv(env, tenant, (client) =>
+      getSalesSummary(client, tenant.orgId, "month", 12),
+    );
+    const result = { groupBy: "month" as const, count: rows.length, rows };
+    return {
+      content: [{ type: "text" as const, text: rows.length ? JSON.stringify(result) : "No sales were found for this company." }],
+      structuredContent: result,
+    };
+  }
   for (const [name, html] of Object.entries(widgetHtml)) {
-    const uri = `ui://${name}/view.html`;
+    const uri = widgetUris[name];
     const toolName = `show_${name.replace(/[^a-zA-Z0-9_]/gu, "_")}`;
     registerAppTool(
       server,
@@ -1311,7 +1380,20 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
         inputSchema: z.object({}),
         _meta: { ui: { resourceUri: uri } },
       },
-      async () => ({ content: [{ type: "text", text: name }] }),
+      async () => {
+        const start = Date.now();
+        let failed = false;
+        try {
+          if (name === "orders-table") return await defaultOrdersTable();
+          if (name === "sales-chart") return await defaultSalesChart();
+          return { content: [{ type: "text", text: name }] };
+        } catch (error) {
+          failed = true;
+          return databaseError(error);
+        } finally {
+          console.log(JSON.stringify({ event: "tool_call", tool: toolName, userId: tenant.userId, orgId: tenant.orgId, durationMs: Date.now() - start, result: failed ? "error" : "ok", errorType: failed ? "database_error" : null, ts: new Date().toISOString() }));
+        }
+      },
     );
     registerAppResource(
       server,
@@ -1319,6 +1401,14 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
       uri,
       {},
       async () => ({ contents: [{ uri, mimeType: RESOURCE_MIME_TYPE, text: html }] }),
+    );
+    const legacyUri = legacyWidgetUris[name];
+    registerAppResource(
+      server,
+      `${name}-latest`,
+      legacyUri,
+      {},
+      async () => ({ contents: [{ uri: legacyUri, mimeType: RESOURCE_MIME_TYPE, text: html }] }),
     );
   }
 
@@ -1456,7 +1546,7 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
     {
       title: "Start a sales report",
       description:
-        "Start a durable year-end sales report for the signed-in company. The report is built in the background in durable steps and survives crashes and redeploys. Returns a run ID at once; use get_report_status with that run ID to check progress and read the finished report. When the client supports the Tasks extension, returns a task handle instead. Never pass a company or user ID.",
+        "Start a durable year-end sales report for the signed-in company. The report is built in the background in durable steps and survives crashes and redeploys. Returns a run ID at once; use get_report_status with that run ID to check progress and read the finished report. When the client supports the Tasks extension, returns a task handle instead. If the task reports that input is required, read the run with get_report_status or approve it with approve_report using the run ID. Never pass a company or user ID.",
       inputSchema: startReportArgs,
       outputSchema: startReportOutput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -1465,7 +1555,9 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
       const limited = await rateLimitError();
       if (limited) return limited;
       try {
-        const instance = await env.REPORT_WORKFLOW.create({ params: { orgId: tenant.orgId, userId: tenant.userId, role: tenant.role } });
+        const instance = await withSpan("workflow.create", { orgId: tenant.orgId }, () =>
+          env.REPORT_WORKFLOW.create({ params: { orgId: tenant.orgId, userId: tenant.userId, role: tenant.role } }),
+        );
         const runId = instance.id;
         const reportId = `report-${runId}`;
         const nowIso = new Date().toISOString();
@@ -1515,8 +1607,18 @@ export function createServer(_notifier?: ServerNotifier, authInfo?: unknown): Mc
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async ({ runId }) => {
+      let instance: Awaited<ReturnType<typeof env.REPORT_WORKFLOW.get>>;
       try {
-        const instance = await env.REPORT_WORKFLOW.get(runId);
+        instance = await env.REPORT_WORKFLOW.get(runId);
+      } catch {
+        // get() throws for a run ID that does not exist. Report that clearly
+        // instead of a database error.
+        return {
+          content: [{ type: "text", text: "No report run with that ID was found in your company." }],
+          structuredContent: { runId, status: "not_found", currentStep: null, error: null, report: null },
+        };
+      }
+      try {
         const status = await instance.status();
         // Look up the saved report row (tenant-scoped).
         const row = await forTenantEnv(env, tenant, async (client) => {

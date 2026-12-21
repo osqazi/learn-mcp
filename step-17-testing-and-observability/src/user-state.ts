@@ -60,7 +60,7 @@ export type RateLimitDecision = {
 };
 
 /**
- * The name of one user's object: `org:<orgId>:user:<userId>`.
+ * The name of one user's object: org:<orgId>:user:<userId> (built by tenantUserObjectName).
  *
  * The company comes first, so the same user ID in two companies is two
  * different objects and two different drafts.

@@ -13,6 +13,7 @@
     "db:migrate:all": "tsx scripts/migrate-all.ts",
     "db:seed": "tsx scripts/seed.ts",
     "embed": "tsx scripts/embed.ts",
+    "evals": "tsx scripts/evals.ts",
     "eval:retrieval": "tsx scripts/eval-retrieval.ts",
     "explain:search": "tsx scripts/explain-search.ts",
     "test:db": "tsx scripts/test-db.ts",

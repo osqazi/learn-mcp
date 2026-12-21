@@ -12,6 +12,11 @@ const HYPERDRIVE_ENTERPRISE_ID = "0bcd29de72cd4c8ba18fbb0a38a932ab";
 const worker = defineWorker({
   name: "learn-mcp-step-17",
   compatibilityDate: "2026-12-17",
+  observability: {
+    enabled: true,
+    logs: { enabled: true, persist: true, invocationLogs: true },
+    traces: { enabled: true, persist: true },
+  },
   entrypoint,
   workersDev: true,
   exports: {

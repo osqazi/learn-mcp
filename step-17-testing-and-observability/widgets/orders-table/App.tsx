@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import type { App as McpApp } from "@modelcontextprotocol/ext-apps";
 
+/** The one-shot tool result the host sends to the widget. */
+export type ToolResult = Parameters<NonNullable<McpApp["ontoolresult"]>>[0];
+
 type OrderRow = {
   order_id?: unknown;
   order_date?: unknown;
@@ -24,7 +27,7 @@ const COLUMNS: Array<{ key: keyof OrderRow; label: string }> = [
   { key: "order_total", label: "Total" },
 ];
 
-export function App({ app, theme }: { app: McpApp | null; theme: string }) {
+export function App({ result, theme }: { result: ToolResult | null; theme: string }) {
   const [rows, setRows] = useState<OrderRow[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [truncated, setTruncated] = useState<number | null>(null);
@@ -35,40 +38,38 @@ export function App({ app, theme }: { app: McpApp | null; theme: string }) {
   }, [theme]);
 
   useEffect(() => {
-    if (!app) return;
-    app.ontoolresult = (result) => {
-      const text = (result?.content ?? [])
-        .map((c: { type?: string; text?: string }) => (c.type === "text" ? c.text ?? "" : ""))
-        .join("\n")
-        .trim();
-      let parsed: Page | null = null;
-      try {
-        parsed = JSON.parse(text) as Page;
-      } catch {
-        parsed = null;
-      }
-      if (!parsed || !Array.isArray(parsed.orders)) {
-        setRows([]);
-        setNextCursor(null);
-        setTruncated(null);
-        setMessage(text || "No matching orders were found for this company.");
-        return;
-      }
-      // Payload-size guard: keep the rendered set bounded even if a host
-      // delivers more than expected. Follows the 130KB guidance.
-      const MAX_ROWS = 50;
-      const all = parsed.orders;
-      if (all.length > MAX_ROWS) {
-        setRows(all.slice(0, MAX_ROWS));
-        setTruncated(all.length - MAX_ROWS);
-      } else {
-        setRows(all);
-        setTruncated(parsed.truncated ?? null);
-      }
-      setNextCursor(parsed.nextCursor ?? null);
-      setMessage(all.length ? "" : "No matching orders were found for this company.");
-    };
-  }, [app]);
+    if (!result) return;
+    const text = (result.content ?? [])
+      .map((c) => (c.type === "text" ? c.text ?? "" : ""))
+      .join("\n")
+      .trim();
+    let parsed: Page | null = null;
+    try {
+      parsed = JSON.parse(text) as Page;
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || !Array.isArray(parsed.orders)) {
+      setRows([]);
+      setNextCursor(null);
+      setTruncated(null);
+      setMessage(text || "No matching orders were found for this company.");
+      return;
+    }
+    // Payload-size guard: keep the rendered set bounded even if a host
+    // delivers more than expected. Follows the 130KB guidance.
+    const MAX_ROWS = 50;
+    const all = parsed.orders;
+    if (all.length > MAX_ROWS) {
+      setRows(all.slice(0, MAX_ROWS));
+      setTruncated(all.length - MAX_ROWS);
+    } else {
+      setRows(all);
+      setTruncated(parsed.truncated ?? null);
+    }
+    setNextCursor(parsed.nextCursor ?? null);
+    setMessage(all.length ? "" : "No matching orders were found for this company.");
+  }, [result]);
 
   const cell = (row: OrderRow, key: keyof OrderRow) => {
     const v = row[key];

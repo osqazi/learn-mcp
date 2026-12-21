@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import type { App as McpApp } from "@modelcontextprotocol/ext-apps";
 
+/** The one-shot tool result the host sends to the widget. */
+export type ToolResult = Parameters<NonNullable<McpApp["ontoolresult"]>>[0];
+
 type SummaryRow = Record<string, unknown>;
 
 type Summary = {
@@ -26,7 +29,7 @@ function valueFor(row: SummaryRow): number {
 
 const MAX_ROWS = 50;
 
-export function App({ app, theme }: { app: McpApp | null; theme: string }) {
+export function App({ result, theme }: { result: ToolResult | null; theme: string }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState<string>("Waiting for tool result…");
   const [truncated, setTruncated] = useState<number | null>(null);
@@ -36,35 +39,33 @@ export function App({ app, theme }: { app: McpApp | null; theme: string }) {
   }, [theme]);
 
   useEffect(() => {
-    if (!app) return;
-    app.ontoolresult = (result) => {
-      const text = (result?.content ?? [])
-        .map((c: { type?: string; text?: string }) => (c.type === "text" ? c.text ?? "" : ""))
-        .join("\n")
-        .trim();
-      let parsed: Summary | null = null;
-      try {
-        parsed = JSON.parse(text) as Summary;
-      } catch {
-        parsed = null;
-      }
-      if (!parsed || !Array.isArray(parsed.rows)) {
-        setSummary(null);
-        setTruncated(null);
-        setMessage(text || "No sales were found for this company.");
-        return;
-      }
-      const all = parsed.rows;
-      if (all.length > MAX_ROWS) {
-        setSummary({ ...parsed, rows: all.slice(0, MAX_ROWS) });
-        setTruncated(all.length - MAX_ROWS);
-      } else {
-        setSummary(parsed);
-        setTruncated(parsed.truncated ? Number(parsed.truncated) : null);
-      }
-      setMessage(all.length ? "" : "No sales were found for this company.");
-    };
-  }, [app]);
+    if (!result) return;
+    const text = (result.content ?? [])
+      .map((c) => (c.type === "text" ? c.text ?? "" : ""))
+      .join("\n")
+      .trim();
+    let parsed: Summary | null = null;
+    try {
+      parsed = JSON.parse(text) as Summary;
+    } catch {
+      parsed = null;
+    }
+    if (!parsed || !Array.isArray(parsed.rows)) {
+      setSummary(null);
+      setTruncated(null);
+      setMessage(text || "No sales were found for this company.");
+      return;
+    }
+    const all = parsed.rows;
+    if (all.length > MAX_ROWS) {
+      setSummary({ ...parsed, rows: all.slice(0, MAX_ROWS) });
+      setTruncated(all.length - MAX_ROWS);
+    } else {
+      setSummary(parsed);
+      setTruncated(parsed.truncated ? Number(parsed.truncated) : null);
+    }
+    setMessage(all.length ? "" : "No sales were found for this company.");
+  }, [result]);
 
   const rows = summary?.rows ?? [];
   const groupBy = summary?.groupBy;

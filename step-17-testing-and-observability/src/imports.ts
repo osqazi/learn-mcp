@@ -1,4 +1,5 @@
 import type { Client } from "pg";
+import { withSpan } from "./observability";
 import { forTenantEnv } from "./database";
 import { tenantEnvelope, type Tenant, type TenantEnvelope } from "./tenant";
 
@@ -196,7 +197,9 @@ export async function startOrderImport<
         rows: batch,
       };
       // One message holds the whole batch of rows.
-      await env.ORDER_IMPORTS.sendBatch([{ body: message }]);
+      await withSpan("queue.send", { queue: "learn-mcp-step-17-order-imports", batchNo: index + 1 }, () =>
+        env.ORDER_IMPORTS.sendBatch([{ body: message }]),
+      );
     }
   } catch (error) {
     const code = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"

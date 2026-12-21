@@ -7,6 +7,12 @@ function Root() {
   const { app, isConnected, error } = useApp({
     appInfo: { name: "order-form", version: "0.1.0" },
     capabilities: {},
+    // The form does not read the tool result, but the host sends it once right
+    // after the handshake. Register the handler before connect() so the
+    // notification is handled and not dropped.
+    onAppCreated: (created) => {
+      created.ontoolresult = () => {};
+    },
   });
   useHostStyles(app);
   const theme = useDocumentTheme();
