@@ -27,3 +27,7 @@ Reflection:
 - I learned how a Worker reaches Neon through Hyperdrive with a low-privilege connector role, and how row-level security plus a tenant helper keeps one company's rows hidden from another.
 - The hardest part was keeping the direct and pooled Neon hosts straight, and making sure migrations and seeds used the direct host so temp tables survived.
 - Next I will learn how to build cross-tenant tests and how to move the same server to multi-tenant routing in step 07.
+
+## Retired after grading (2026-12-21)
+
+The step-06 D1 database `learn-mcp-step-06-auth` (`e04a43d9-c908-46f2-abca-017b8e156b2a`) was exported to `C:/Users/DELL/AppData/Local/Temp/d1-export/step-06-auth.sql` and then deleted to free a D1 slot for step 18 on the free plan. Its Neon branch and Hyperdrive config stay. Sign-in on the still-deployed `learn-mcp-step-06` Worker stops working; retire it in the Cloudflare dashboard.

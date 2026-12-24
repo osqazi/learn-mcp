@@ -146,6 +146,10 @@ erDiagram
 
 For example, an order item referencing `(org_id = 'org_demo', order_id = 'SO-2025-01-001')` must find that exact company/order pair in `orders`. Matching only the order ID is not enough.
 
+## Retired after grading (2026-12-21)
+
+The step-05 auth D1 database (`learn-mcp-step-05-auth`) was exported to `C:/Users/DELL/AppData/Local/Temp/step-05-auth.sql` and then deleted, to free a D1 slot for step 18 on the free plan. Its `/mcp` URL no longer works after its Worker is retired. The tag and code stay in the fork.
+
 ## Reflection
 
 I learned how normalization separates customer, category, product, order and order-item facts, while composite keys keep each relationship inside its company; I also learned why an order item keeps its historical `unit_price`.

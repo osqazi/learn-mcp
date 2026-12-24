@@ -41,3 +41,7 @@ npm run deploy    # build widgets, then cf deploy
 - I learned how one Durable Object per signed-in user keeps a draft order and a rate-limit count strongly consistent across tool calls, while the `/mcp` handler stays stateless. I also learned why the object name must come from the verified company and user, never from tool input.
 - The hardest part was getting the data and the limit to show the right behavior. At first `find_products` returned no products, because the seeded products had no descriptions or embeddings; copying the descriptions and running `npm run embed` fixed it. The rate limit also did not trigger at first, because the client ran the parallel calls slowly and the window refilled. I got past that by asking for 40 calls in one turn and by adding a unit test with truly simultaneous calls.
 - Next I will learn how Cloudflare Queues handle background work with at-least-once delivery, idempotent consumers and a dead-letter queue.
+
+## Retired after grading (2026-12-21)
+
+The step-11 Hyperdrive configs (`learn-mcp-step-11` and `learn-mcp-step-11-enterprise`) were deleted to free slots for step 18 on the free plan. Its Neon data stays. Its `/mcp` URL stops working after its Worker is retired. The tag and code stay in the fork.
