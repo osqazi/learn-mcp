@@ -1,0 +1,22 @@
+[
+  { "id": 1, "prompt": "What sales data do we have in this system?", "expectedTool": "describe_schema", "expectedArgs": {}, "expectedWidget": null, "readOnly": true },
+  { "id": 2, "prompt": "Show me the 10 most recent orders.", "expectedTool": "list_orders", "expectedArgs": { "limit": 10 }, "expectedWidget": "orders-table", "readOnly": true },
+  { "id": 3, "prompt": "List orders placed between 2025-03-01 and 2025-03-31.", "expectedTool": "list_orders", "expectedArgs": { "startDate": "2025-03-01", "endDate": "2025-03-31" }, "expectedWidget": "orders-table", "readOnly": true },
+  { "id": 4, "prompt": "Show orders for customer cust-noor.", "expectedTool": "list_orders", "expectedArgs": { "customerId": "cust-noor" }, "expectedWidget": "orders-table", "readOnly": true },
+  { "id": 5, "prompt": "Which orders include product prod-coffee?", "expectedTool": "list_orders", "expectedArgs": { "productId": "prod-coffee" }, "expectedWidget": "orders-table", "readOnly": true },
+  { "id": 6, "prompt": "Top 5 products by revenue.", "expectedTool": "get_sales_summary", "expectedArgs": { "groupBy": "product", "limit": 5 }, "expectedWidget": "sales-chart", "readOnly": true },
+  { "id": 7, "prompt": "How did revenue trend month by month?", "expectedTool": "get_sales_summary", "expectedArgs": { "groupBy": "month" }, "expectedWidget": "sales-chart", "readOnly": true },
+  { "id": 8, "prompt": "Who are our best customers by revenue?", "expectedTool": "get_sales_summary", "expectedArgs": { "groupBy": "customer" }, "expectedWidget": "sales-chart", "readOnly": true },
+  { "id": 9, "prompt": "Give me the headline sales KPIs.", "expectedTool": "get_sales_kpis", "expectedArgs": {}, "expectedWidget": "sales-summary", "readOnly": true },
+  { "id": 10, "prompt": "Show me a plain-text sales summary.", "expectedTool": "show_sales_summary", "expectedArgs": {}, "expectedWidget": "sales-summary", "readOnly": true },
+  { "id": 11, "prompt": "Show me the orders table again.", "expectedTool": "show_orders_table", "expectedArgs": {}, "expectedWidget": "orders-table", "readOnly": true },
+  { "id": 12, "prompt": "Show me the monthly revenue chart.", "expectedTool": "show_sales_chart", "expectedArgs": {}, "expectedWidget": "sales-chart", "readOnly": true },
+  { "id": 13, "prompt": "Show the status of the sales report task.", "expectedTool": "show_task_status", "expectedArgs": {}, "expectedWidget": "task-status", "readOnly": true },
+  { "id": 14, "prompt": "Show me the order form so I can enter a new order.", "expectedTool": "show_order_form", "expectedArgs": {}, "expectedWidget": "order-form", "readOnly": true },
+  { "id": 15, "prompt": "Find customers whose name contains ali.", "expectedTool": "find_customers", "expectedArgs": { "query": "ali" }, "expectedWidget": null, "readOnly": true },
+  { "id": 16, "prompt": "Find products whose name contains coffee.", "expectedTool": "find_products", "expectedArgs": { "query": "coffee" }, "expectedWidget": null, "readOnly": true },
+  { "id": 17, "prompt": "Start a year-end sales report for our company.", "expectedTool": "start_sales_report", "expectedArgs": {}, "expectedWidget": "task-status", "readOnly": false },
+  { "id": 18, "prompt": "What is the status of report run r-7?", "expectedTool": "get_report_status", "expectedArgs": { "runId": "r-7" }, "expectedWidget": "task-status", "readOnly": true },
+  { "id": 19, "prompt": "What is our return policy?", "expectedTool": "search_sales_policy", "expectedArgs": {}, "expectedWidget": null, "readOnly": true },
+  { "id": 20, "prompt": "Who am I signed in as?", "expectedTool": "whoami", "expectedArgs": {}, "expectedWidget": null, "readOnly": true }
+]

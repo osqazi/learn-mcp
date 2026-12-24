@@ -1,5 +1,7 @@
 Live /mcp URL: https://learn-mcp-step-08.osqazi.workers.dev/mcp
 
+Retired resources (2026-12-24): the D1 database `learn-mcp-step-08-auth` was exported to `C:/Users/DELL/step-exports/step-08-auth.sql` and deleted, and the Neon branch `step-08` was deleted, to free slots for step 19. Sign-in and data tools on this Worker no longer work.
+
 Project defence: https://youtu.be/T7Cs2-oR5jw
 
 ## Retrieval eval
