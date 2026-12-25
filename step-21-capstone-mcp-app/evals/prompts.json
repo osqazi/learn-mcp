@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "prompt": "What is low on stock?",
+    "expectedTool": "get_low_stock_items",
+    "expectedArgs": {},
+    "expectedWidget": "stock-table",
+    "readOnly": true
+  },
+  {
+    "id": 2,
+    "prompt": "Show me the stock table.",
+    "expectedTool": "list_products",
+    "expectedArgs": {},
+    "expectedWidget": "stock-table",
+    "readOnly": true
+  },
+  {
+    "id": 3,
+    "prompt": "How many products do we have?",
+    "expectedTool": "get_stock_summary",
+    "expectedArgs": {},
+    "expectedWidget": "kpi-dashboard",
+    "readOnly": true
+  },
+  {
+    "id": 4,
+    "prompt": "Add 50 units of product P-100.",
+    "expectedTool": "record_stock_movement",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 5,
+    "prompt": "Who are our suppliers?",
+    "expectedTool": "list_suppliers",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 6,
+    "prompt": "Show supplier S-1.",
+    "expectedTool": "get_supplier",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 7,
+    "prompt": "Create a supplier named Acme.",
+    "expectedTool": "create_supplier",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 8,
+    "prompt": "List our purchase orders.",
+    "expectedTool": "list_purchase_orders",
+    "expectedArgs": {},
+    "expectedWidget": "po-card",
+    "readOnly": true
+  },
+  {
+    "id": 9,
+    "prompt": "Show PO-1.",
+    "expectedTool": "get_purchase_order",
+    "expectedArgs": {},
+    "expectedWidget": "po-card",
+    "readOnly": true
+  },
+  {
+    "id": 10,
+    "prompt": "Create a PO to supplier S-1 for 10 of P-100 at 5.00.",
+    "expectedTool": "create_purchase_order",
+    "expectedArgs": {},
+    "expectedWidget": "reorder-form",
+    "readOnly": false
+  },
+  {
+    "id": 11,
+    "prompt": "What are our settings?",
+    "expectedTool": "get_company_settings",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 12,
+    "prompt": "Set currency to EUR.",
+    "expectedTool": "update_company_settings",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 13,
+    "prompt": "Run a weekly stock check.",
+    "expectedTool": "get_low_stock_items",
+    "expectedArgs": {},
+    "expectedWidget": "stock-table",
+    "readOnly": true
+  },
+  {
+    "id": 14,
+    "prompt": "Approve PO-1.",
+    "expectedTool": "approve_purchase_order",
+    "expectedArgs": {},
+    "expectedWidget": "po-card",
+    "readOnly": false
+  },
+  {
+    "id": 15,
+    "prompt": "Cancel PO-2.",
+    "expectedTool": "cancel_purchase_order",
+    "expectedArgs": {},
+    "expectedWidget": "po-card",
+    "readOnly": false
+  },
+  {
+    "id": 16,
+    "prompt": "Receive PO-1.",
+    "expectedTool": "receive_purchase_order",
+    "expectedArgs": {},
+    "expectedWidget": "po-card",
+    "readOnly": false
+  },
+  {
+    "id": 17,
+    "prompt": "Start a PO approval workflow for PO-3.",
+    "expectedTool": "start_po_approval",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 18,
+    "prompt": "Check workflow status W-1.",
+    "expectedTool": "get_po_approval_status",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 19,
+    "prompt": "Show our plan and usage.",
+    "expectedTool": "get_my_plan",
+    "expectedArgs": {},
+    "expectedWidget": "plan-usage",
+    "readOnly": true
+  },
+  {
+    "id": 20,
+    "prompt": "What's our reorder threshold?",
+    "expectedTool": "get_company_settings",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 21,
+    "prompt": "Start a PO draft for supplier S-1.",
+    "expectedTool": "start_po_draft",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 22,
+    "prompt": "Add 5 of P-200 to the draft.",
+    "expectedTool": "add_po_draft_line",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 23,
+    "prompt": "Show my draft.",
+    "expectedTool": "get_po_draft",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  },
+  {
+    "id": 24,
+    "prompt": "Submit the draft as PO-9.",
+    "expectedTool": "submit_po_draft",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": false
+  },
+  {
+    "id": 25,
+    "prompt": "Get the weekly reorder review skill.",
+    "expectedTool": "get_weekly_reorder_review_skill",
+    "expectedArgs": {},
+    "expectedWidget": null,
+    "readOnly": true
+  }
+]
