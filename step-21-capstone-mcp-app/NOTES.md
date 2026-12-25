@@ -173,19 +173,21 @@ flowchart LR
 
 ## Release checklist and rollback (confirm the rollback steps)
 
-Before a release (staging):
+Checks (also run in CI by `.github/workflows/step-21.yml` on every push and pull request, jobs `typecheck`, `test` and `architecture-check`):
 
 1. `npm run typecheck` passes.
 2. `npm test` passes (5 files, 32 tests).
-3. `npm run widgets:build` builds the 5 widgets.
-4. `scripts/check-architecture.sh` passes.
+3. `bash scripts/check-architecture.sh` passes.
+4. `npm run widgets:build` builds the 5 widgets.
 5. Neon migrations for the target branch are applied (`npm run db:migrate`).
-6. Deploy staging with `npm run deploy:dev`.
-7. Re-run the 25 prompts in `EVAL.md` in claude.ai, Claude Desktop and ChatGPT, and check the oracle cases in `VERIFICATION.md`.
+6. Re-run the 25 prompts in `EVAL.md` in claude.ai, Claude Desktop and ChatGPT, and check the oracle cases in `VERIFICATION.md`.
 
-Production: deployed 2026-12-25 as Worker `learn-mcp-step-21`, version `dc06024e-2444-4e60-bd80-b2e8891c61eb`. The first deploy used a local secrets file that is not committed: `npx cf deploy --mode production --secrets-file .secrets/production.env` (the file holds `BETTER_AUTH_SECRET`, `CONFIRMATION_STATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`). To change a secret later: `npx cf workers secrets update <NAME> --worker learn-mcp-step-21`. Each environment has its own Workflow name, so `cf` does not reassign staging's Workflow.
+Staging and production (CI/CD):
 
-8. Run checks 1 to 5 again on `main`, then deploy with `npm run deploy:prod`, or push to `main` and let `.github/workflows/deploy.yml` deploy staging and then production.
+7. Push to `main`. `.github/workflows/step-21.yml` runs the `typecheck`, `test` and `architecture-check` jobs, then `deploy-staging` (`npm run deploy:dev` in `step-21-capstone-mcp-app`), then `deploy-production` (`npm run deploy:prod`) after approval from the protected `production` environment. GitHub needs the repository secret `CLOUDFLARE_API_TOKEN`, the `staging` environment, and the `production` environment with required reviewers.
+8. To deploy by hand: `npm run deploy:dev` for staging, or `npm run deploy:prod` for production.
+
+Production: deployed 2026-12-25 as Worker `learn-mcp-step-21`, version `dc06024e-2444-4e60-bd80-b2e8891c61eb`. The first deploy used a local secrets file that is not committed: `npx cf deploy --mode production --secrets-file .secrets/production.env` (the file holds `BETTER_AUTH_SECRET`, `CONFIRMATION_STATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`). The Worker now keeps these secrets, so later deploys with `npm run deploy:prod` work without the file. To change a secret later: `npx cf workers secrets update <NAME> --worker learn-mcp-step-21`. Each environment has its own Workflow name, so `cf` does not reassign staging's Workflow.
 9. Smoke test the production `/mcp` URL: sign in, list products and run one low-stock prompt.
    - Done 2026-12-25: `/mcp` without a token returns 401 (`missing authorization header`); the OAuth resource metadata and the auth server metadata return 200; `/api/auth/ok` returns `{"ok":true}`. Signed in on production and connected it in claude.ai, Claude Desktop and ChatGPT on 2026-12-25. First production calls: `list_products` returned no products and `get_low_stock_items` returned no low-stock items. Reason: sign-up in production created a new empty company (`Owais Qazi's Workspace`, org `f8fd12c2c5c6493c8c9f29adc1668072`) in the production D1, which is separate from staging; the seeded demo company is only in staging. The model cannot start MCP prompts as tools; the `weekly_stock_check` prompt is started by the user from the + menu under the connector.
 
@@ -204,7 +206,7 @@ I would sell [confirm: the weekly stock check] first, not the software licence. 
 ## To be filled during the build
 
 - Evaluation results (25 realistic prompts, expected tools and screens, per client) — see EVAL.md (manual 25-prompt pass done in claude.ai, Claude Desktop and ChatGPT; all passed). Cross-tenant browser check in claude.ai and Claude Desktop with a second signed-in user: empty lists and not-found results, recorded in VERIFICATION.md Level 4 (`cross-tenant.png`).
-- `VERIFICATION.md` at all four levels — see VERIFICATION.md (Level 4 complete; commit hash still to paste on line 3 after the commit)
+- `VERIFICATION.md` at all four levels — see VERIFICATION.md (Level 4 complete; commit `d0cffe10d376fe4633c0ae90e16e8f29a660b5f7` on line 3)
 - `CLIENT.md` with discovery notes, proposal, price, demo feedback and acceptance test results
 - Project defence link (not recorded yet)
 - Release checklist and rollback — in this file; production deployed (version `dc06024e-2444-4e60-bd80-b2e8891c61eb`); confirm the rollback steps
