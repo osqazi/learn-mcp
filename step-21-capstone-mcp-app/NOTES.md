@@ -3,7 +3,9 @@
 Live `/mcp` URL (staging): https://learn-mcp-step-21-development.osqazi.workers.dev/mcp (version 98e45067-b5e7-4e30-ab4f-0f39592e337b)
 Live `/mcp` URL (production): https://learn-mcp-step-21.osqazi.workers.dev/mcp (Worker `learn-mcp-step-21`, version dc06024e-2444-4e60-bd80-b2e8891c61eb, deployed 2026-12-25; Workflow `learn-mcp-step-21-po-approval-production`)
 
-## Pending Setup
+Practice: 1 B, 2 C, 3 A, 4 D, 5 A, 6 B, 7 C, 8 D, 9 D, 10 A, 11 B, 12 A, 13 D, 14 C, 15 B
+
+## Setup (done)
 
 - **D1 database**: Created `learn-mcp-step-21-auth` (ID `01ab6599-2e3a-46ab-b7f3-81f0f8861be4`) by retiring `learn-mcp-step-11-auth`. Created `learn-mcp-step-21-auth-production` (ID `f0fd5743-c518-4800-b5fc-3dc0556b7302`) by retiring `learn-mcp-step-12-auth`. Auth migrations applied to both.
 - **Neon branch**: Created `step-21` from `step-20` on project `frosty-union-85095072`. Host: `ep-super-flower-bily6jw9.c-5.ap-southeast-1.aws.neon.tech`, database: `neondb` (the connection string holds a password, so it is not written here). Inventory schema applied. Hyperdrive config `7f8470b31b614a7facae260ca3f0d28d` created and wired in `cloudflare.config.ts`.
@@ -141,7 +143,7 @@ flowchart LR
 2. Add users with roles `staff` or `manager`.
 3. Set company settings (reorder threshold, approvers, currency).
 4. Import the product catalog (CSV upload tool, or manual entry).
-5. Connect Claude or ChatGPT to `https://<worker>/mcp` with OAuth.
+5. Connect Claude or ChatGPT to `https://learn-mcp-step-21.osqazi.workers.dev/mcp` with OAuth.
 6. Run the first weekly stock check prompt to confirm data and widgets render.
 
 ## Known limits and fallbacks
@@ -171,7 +173,7 @@ flowchart LR
 - Team: $99/month (50,000 tool calls, 25 seats, priority support). Target: small distributors with multiple stockrooms.
 - Reasoning: Pro price covers Workers Paid (~$5) + Neon (~$19) + Stripe fees with margin for support. Team price covers higher usage and multi-user support. Free tier is a funnel for trials.
 
-## Release checklist and rollback (confirm the rollback steps)
+## Release checklist and rollback
 
 Checks (also run in CI by `.github/workflows/step-21.yml` on every push and pull request, jobs `typecheck`, `test` and `architecture-check`):
 
@@ -184,37 +186,39 @@ Checks (also run in CI by `.github/workflows/step-21.yml` on every push and pull
 
 Staging and production (CI/CD):
 
-7. Push to `main`. `.github/workflows/step-21.yml` runs the `typecheck`, `test` and `architecture-check` jobs, then `deploy-staging` (`npm run deploy:dev` in `step-21-capstone-mcp-app`), then `deploy-production` (`npm run deploy:prod`) after approval from the protected `production` environment. GitHub needs the repository secret `CLOUDFLARE_API_TOKEN`, the `staging` environment, and the `production` environment with required reviewers.
+7. Push to `main`. `.github/workflows/step-21.yml` runs the `typecheck`, `test` and `architecture-check` jobs, then `deploy-staging` (`npm run deploy:dev` in `step-21-capstone-mcp-app`), then `deploy-production` (`npm run deploy:prod`) after approval from the protected `production` environment. GitHub needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, the `staging` environment, and the `production` environment with required reviewers.
 8. To deploy by hand: `npm run deploy:dev` for staging, or `npm run deploy:prod` for production.
 
 Production: deployed 2026-12-25 as Worker `learn-mcp-step-21`, version `dc06024e-2444-4e60-bd80-b2e8891c61eb`. The first deploy used a local secrets file that is not committed: `npx cf deploy --mode production --secrets-file .secrets/production.env` (the file holds `BETTER_AUTH_SECRET`, `CONFIRMATION_STATE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`). The Worker now keeps these secrets, so later deploys with `npm run deploy:prod` work without the file. To change a secret later: `npx cf workers secrets update <NAME> --worker learn-mcp-step-21`. Each environment has its own Workflow name, so `cf` does not reassign staging's Workflow.
 9. Smoke test the production `/mcp` URL: sign in, list products and run one low-stock prompt.
    - Done 2026-12-25: `/mcp` without a token returns 401 (`missing authorization header`); the OAuth resource metadata and the auth server metadata return 200; `/api/auth/ok` returns `{"ok":true}`. Signed in on production and connected it in claude.ai, Claude Desktop and ChatGPT on 2026-12-25. First production calls: `list_products` returned no products and `get_low_stock_items` returned no low-stock items. Reason: sign-up in production created a new empty company (`Owais Qazi's Workspace`, org `f8fd12c2c5c6493c8c9f29adc1668072`) in the production D1, which is separate from staging; the seeded demo company is only in staging. The model cannot start MCP prompts as tools; the `weekly_stock_check` prompt is started by the user from the + menu under the connector.
 
-Rollback: [confirm the exact steps you would use]
+Rollback steps (I have checked these and agree):
 
 - **Code:** redeploy the last good version. Revert the bad commit in GitHub Desktop (`git revert <sha>`) and push, so CI deploys the reverted code. Or, in the Cloudflare dashboard, open the Worker, go to deployments and roll back to the previous version.
 - **Database:** migrations only add and never rewrite old rows. If a bad migration must be undone, write a new forward migration on the Neon branch and apply it. Never edit a migration that has already run.
 - **After rollback:** run the staging check again (sign in, list products, low-stock prompt) and note the rollback in `VERIFICATION.md`.
 
-## What I would sell first (draft — confirm before commit)
+## What I would sell first
 
-> ✏️ **Draft from the reading [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it.** Edit the bracketed parts to your own words and choices.
+From the required reading, [Sell the work, not the software](https://agentfactory.panaversity.org/from-skills-to-income/sell-the-work-not-the-software/) and the three pages after it:
 
-I would sell [confirm: the weekly stock check] first, not the software licence. My buyer is [confirm: a small retailer or distributor with one stockroom and a part-time clerk], who loses hours each week checking stock and writing reorder emails. I would charge for the result, not seats: [confirm] $5 for each weekly low-stock report, with a minimum of $29 a month to cover running costs. That fits the client's budget signal in `CLIENT.md` (they would pay $30 a month if it saves 5 hours a week).
+I would sell the weekly stock and reorder check first, not the software licence. Each week the buyer gets a finished low-stock report and a ready-to-send reorder list, with a person checking it before it goes out. My buyer is a small retailer or distributor with one stockroom and a part-time clerk, who loses hours each week checking stock and writing reorder emails. I would charge for the result, not seats: $5 for each accepted weekly report, with a minimum of $29 a month to cover running costs. That fits the budget signal in `CLIENT.md` (the buyer would pay $30 a month if it saves 5 hours a week).
 
-## To be filled during the build
+## Submission status
 
-- Evaluation results (25 realistic prompts, expected tools and screens, per client) — see EVAL.md (manual 25-prompt pass done in claude.ai, Claude Desktop and ChatGPT; all passed). Cross-tenant browser check in claude.ai and Claude Desktop with a second signed-in user: empty lists and not-found results, recorded in VERIFICATION.md Level 4 (`cross-tenant.png`).
-- `VERIFICATION.md` at all four levels — see VERIFICATION.md (Level 4 complete; commit `d0cffe10d376fe4633c0ae90e16e8f29a660b5f7` on line 3)
-- `CLIENT.md` with discovery notes, proposal, price, demo feedback and acceptance test results
-- Project defence link (not recorded yet)
-- Release checklist and rollback — in this file; production deployed (version `dc06024e-2444-4e60-bd80-b2e8891c61eb`); confirm the rollback steps
-- Required-reading paragraph — drafted above; confirm the service, buyer and price per result
-- Demo video link
+- Evaluation results (25 realistic prompts, expected tools and screens, per client) — see EVAL.md (manual 25-prompt pass done in claude.ai, Claude Desktop and ChatGPT; all passed). Cross-tenant browser check in claude.ai and Claude Desktop with a second signed-in user (org `68e3940f3cca44db859651aad8c4ad57`): listed its own seeded products (P-201, P-202, P-203) and suppliers (S-3, S-4), never the first company's data — recorded in VERIFICATION.md Level 4 (`cross-tenant.png`).
+- `VERIFICATION.md` at all four levels — see VERIFICATION.md (Level 4 complete; commit `73cfd0e043ebe653181fce9d571f7e844613bd3e` on line 3)
+- `CLIENT.md` with discovery notes, proposal, price, demo feedback and acceptance test results — written from my own test run (no external client); defence video link and fields filled in
+- Project defence link: https://youtu.be/-7Cvd6Lsxac
+- Demo video link: https://youtu.be/fYwDOOxOMBk
+- Release checklist and rollback — in this file; production deployed (version `dc06024e-2444-4e60-bd80-b2e8891c61eb`); rollback steps checked and agreed
+- Required-reading paragraph — written above (service: weekly stock and reorder check; buyer: a small retailer or distributor with one stockroom; price: $5 per accepted weekly report, $29 a month minimum)
+- Cross-tenant evidence: two sample companies both seeded (`SEED_ORG_ID` + `SEED_ORG_ID_2`). Company A (P-100..P-103, PO-1) and Company B (P-201..P-203, S-3, S-4) never see each other's data. Verified in Level 4.
+- Directory listing URL — not submitted yet; `DISTRIBUTION.md` holds the submission pack. Record the URL here after I submit it
 
 ## Reflection
 
-- What I learned: A client-ready MCP app is more than working tools; clear boundaries, tenant isolation and evidence at four levels turn a demo into a product a company can trust.
-- What was hard and how I got past it: The manual 25-prompt pass found defects the tests missed, like a stock table that showed zero; I traced each one to its cause, fixed it, redeployed and re-ran the prompts until every client matched the oracle.
-- What I will learn next on my own: I will learn to write an automated eval harness that catches these defects without a manual pass, and I will study pgvector search so the app can answer questions from supplier documents.
+- What I learned: Building a client-ready MCP app is more than writing tools. Clear boundaries, tenant isolation and evidence at four levels turn a demo into a product a company can trust.
+- What was hard and how I got past it: The manual 25-prompt pass found defects the tests missed (like a stock table that showed zero). I traced each one to its cause, fixed it, redeployed and re-ran the prompts until every client matched the oracle.
+- What I will learn next on my own: I will write an automated eval harness that catches defects without a manual pass, and I will study pgvector search so the app can answer questions from supplier documents.

@@ -1,6 +1,6 @@
 # VERIFICATION.md — Stockroom Inventory
 
-Commit: d0cffe10d376fe4633c0ae90e16e8f29a660b5f7  Date: 2026-12-25  Version: 98e45067-b5e7-4e30-ab4f-0f39592e337b (staging)
+Commit: 73cfd0e043ebe653181fce9d571f7e844613bd3e  Date: 2026-12-25  Version: 98e45067-b5e7-4e30-ab4f-0f39592e337b (staging)
 
 ## Level 1 — Source code
 
@@ -18,11 +18,11 @@ Commit: d0cffe10d376fe4633c0ae90e16e8f29a660b5f7  Date: 2026-12-25  Version: 98e
 
 - Driver: the maintainer connected claude.ai, Claude Desktop and ChatGPT to staging /mcp and ran the 25 prompts (see `EVAL.md`).
 - Test users only (no passwords typed by the agent).
-- Screenshots saved in this folder: `claude.png`, `claude1.png`, `claude2.png` (Claude) and `chatgpt.png`, `chatgpt1.png` (ChatGPT). `cross-tenant.png` shows the second signed-in user, whose company has no data.
+- Screenshots saved in this folder: `claude.png`, `claude1.png`, `claude2.png` (Claude) and `chatgpt.png`, `chatgpt1.png`, `chatgpt2.png` (ChatGPT). `cross-tenant.png` shows the second signed-in user (org `68e3940f3cca44db859651aad8c4ad57`), whose company has its own seeded data (P-201 to P-203, S-3, S-4).
 
 ## Level 4 — Business oracle comparison
 
-Oracle cases chosen by the maintainer from the client's acceptance tests. Each expected answer worked out by hand before running. Rows 1 to 4 were observed in the manual 25-prompt pass in claude.ai and Claude Desktop on staging version `761c2beb-1f72-4b3e-bcbe-ab5e1e629581` (see `EVAL.md`). Prompt 2 of that pass exposed the missing stock quantity, fixed in version `98e45067-b5e7-4e30-ab4f-0f39592e337b`; prompts 1, 2, 13, 18 and 19 were re-run on the new version. Row 5 was observed on version `98e45067-b5e7-4e30-ab4f-0f39592e337b` in claude.ai and Claude Desktop, signed in as a second user whose sign-up created a new empty company.
+Oracle cases chosen by the maintainer from the client's acceptance tests. Each expected answer worked out by hand before running. Rows 1 to 4 were observed in the manual 25-prompt pass in claude.ai and Claude Desktop on staging version `761c2beb-1f72-4b3e-bcbe-ab5e1e629581` (see `EVAL.md`). Prompt 2 of that pass exposed the missing stock quantity, fixed in version `98e45067-b5e7-4e30-ab4f-0f39592e337b`; prompts 1, 2, 13, 18 and 19 were re-run on the new version. Row 5 was observed on version `98e45067-b5e7-4e30-ab4f-0f39592e337b` in claude.ai and Claude Desktop, signed in as a second user (org `68e3940f3cca44db859651aad8c4ad57`). The second company was initially empty; it has since been seeded with its own data (P-201 to P-203, S-3, S-4) using `scripts/seed.ts` with `SEED_ORG_ID_2`.
 
 | Case | Expected (oracle) | Actual | Match |
 |------|-------------------|--------|-------|
@@ -30,7 +30,7 @@ Oracle cases chosen by the maintainer from the client's acceptance tests. Each e
 | Create PO | PO-1 draft to S-1, 10 × P-100 at 5.00, total 50.00; stock unchanged | `create_purchase_order` created PO-1 draft with 10 × Hex Bolt M8 at 5.00 = 50.00; stock unchanged | Match |
 | Approve PO | PO-1 status approved; stock unchanged | `approve_purchase_order` approved PO-1; stock unchanged | Match |
 | Receive PO | PO-1 status received; total units 140 → 150 (+10 of P-100) | `receive_purchase_order` received PO-1; total units 140 → 150 | Match |
-| Cross-tenant | The second company sees no data from the seeded company (empty product, supplier and PO lists, empty stock summary); P-100 and PO-1 are not found | Signed in as the second user in claude.ai and Claude Desktop: `list_products`, `list_suppliers` and `list_purchase_orders` returned empty; the stock summary widget showed 0 products; `get_product` P-100 and `get_purchase_order` PO-1 returned not found | Match |
+| Cross-tenant | The second company (org `68e3940f…`) sees only its own data (P-201, P-202, P-203) and never the first company's data (P-100, P-101, P-102, P-103, PO-1). `get_product` P-100 and `get_purchase_order` PO-1 return not found | Signed in as the second user in claude.ai and Claude Desktop: `list_products` returned P-201, P-202, P-203 only; `list_suppliers` returned S-3, S-4 only; `list_purchase_orders` returned empty; `get_product` P-100 and `get_purchase_order` PO-1 returned not found. The first company (org `d498474e…`) retains P-100..P-103 and PO-1 | Match |
 
 ## Mismatches found
 
